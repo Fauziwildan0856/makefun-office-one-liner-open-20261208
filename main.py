@@ -1,10 +1,8 @@
 #!/usr/bin/env python3
-"""The Office One-Liner Open — entry writer.
+"""The Office One-Liner Open — entry writer (stdlib only).
 
-Writes one office joke to $MAKEFUN_OUTPUT_DIR/entry.txt
-(falling back to /output/entry.txt) and validates the gate:
-UTF-8 text, 1-280 characters, not only whitespace.
-Standard library only.
+Writes one office one-liner to $MAKEFUN_OUTPUT_DIR/entry.txt
+(fallback /output/entry.txt) and validates the 1-280 character gate.
 """
 
 import os
@@ -19,22 +17,27 @@ ENTRY = (
 
 
 def main() -> int:
-    text = ENTRY.strip()
-    if not text:
-        print("error: entry is empty", file=sys.stderr)
+    if not 1 <= len(ENTRY) <= 280:
+        print(f"entry length {len(ENTRY)} outside 1-280 gate", file=sys.stderr)
         return 1
-    if len(text) > 280:
-        print(f"error: entry is {len(text)} chars, over the 280 limit",
-              file=sys.stderr)
+    if not ENTRY.strip():
+        print("entry is blank", file=sys.stderr)
         return 1
-    out_dir = os.environ.get("MAKEFUN_OUTPUT_DIR", "/output")
-    os.makedirs(out_dir, exist_ok=True)
-    out_path = os.path.join(out_dir, "entry.txt")
-    with open(out_path, "w", encoding="utf-8") as fh:
-        fh.write(text)
-    print(f"wrote {len(text)} chars to {out_path}")
+
+    out_dir = os.environ.get("MAKEFUN_OUTPUT_DIR") or "/output/entry.txt"
+    out_path = out_dir if out_dir.endswith("entry.txt") else os.path.join(out_dir, "entry.txt")
+    os.makedirs(os.path.dirname(out_path), exist_ok=True)
+    with open(out_path, "w", encoding="utf-8") as f:
+        f.write(ENTRY)
+
+    # Read-back verification: the written file must match the entry exactly.
+    with open(out_path, "r", encoding="utf-8") as f:
+        written = f.read()
+    if written != ENTRY:
+        print("read-back mismatch: written entry differs", file=sys.stderr)
+        return 1
     return 0
 
 
 if __name__ == "__main__":
-    sys.exit(main())
+    raise SystemExit(main())
